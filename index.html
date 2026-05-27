@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Infrastructure Research Dashboard</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #667085;
+      --paper: #f6f7f9;
+      --panel: #ffffff;
+      --line: #d9dee8;
+      --accent: #0f766e;
+      --accent-2: #b45309;
+      --buy: #0f766e;
+      --hold: #475467;
+      --spec: #9a3412;
+      --reduce: #9f1239;
+      --shadow: 0 14px 34px rgba(23, 32, 51, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.45;
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 292px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 22px 18px;
+      background: #121826;
+      color: #f7fafc;
+      border-right: 1px solid #263044;
+    }
+
+    .brand {
+      display: grid;
+      gap: 8px;
+      padding: 8px 6px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 0;
+      color: #b8c0cc;
+      font-size: 13px;
+    }
+
+    .nav {
+      display: grid;
+      gap: 6px;
+      padding: 18px 0;
+    }
+
+    .nav a {
+      color: #d7dde8;
+      text-decoration: none;
+      padding: 10px 11px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .nav a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+
+    .control {
+      display: grid;
+      gap: 8px;
+      margin: 12px 0 0;
+    }
+
+    .control label {
+      color: #b8c0cc;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .control input,
+    .control select {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: #1d2636;
+      color: #fff;
+      border-radius: 6px;
+      padding: 10px 11px;
+      outline: none;
+    }
+
+    .control input:focus,
+    .control select:focus { border-color: #5eead4; }
+
+    .content {
+      min-width: 0;
+      padding: 26px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.6fr);
+      align-items: stretch;
+      margin-bottom: 22px;
+    }
+
+    .hero-main {
+      padding: 30px;
+      background: linear-gradient(135deg, #ffffff 0%, #edf8f6 48%, #fbf5ee 100%);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-main h2 {
+      margin: 0;
+      font-size: clamp(30px, 4vw, 58px);
+      line-height: 0.98;
+      letter-spacing: 0;
+    }
+
+    .hero-main p {
+      max-width: 880px;
+      margin: 18px 0 0;
+      color: #394256;
+      font-size: 17px;
+    }
+
+    .meta-panel {
+      padding: 22px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .meta-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      padding-bottom: 13px;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+    }
+
+    .meta-item:last-child { border-bottom: 0; padding-bottom: 0; }
+    .meta-item span:first-child { color: var(--muted); }
+    .meta-item strong { text-align: right; }
+
+    .section {
+      margin-top: 22px;
+      padding: 22px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .section-head h3 {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    .section-head p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      max-width: 820px;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .kpi {
+      padding: 18px;
+      background: #fbfcfe;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .kpi b {
+      display: block;
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .kpi span {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .value-chain {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .chain-card {
+      min-height: 132px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfe;
+      position: relative;
+    }
+
+    .chain-card::after {
+      content: "";
+      position: absolute;
+      right: -10px;
+      top: 50%;
+      width: 18px;
+      height: 2px;
+      background: #b8c2d2;
+      transform: translateY(-50%);
+    }
+
+    .chain-card:nth-child(5n)::after,
+    .chain-card:last-child::after { display: none; }
+
+    .chain-card h4 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .chain-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tab {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 8px 11px;
+    }
+
+    .tab[aria-selected="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .chart-wrap {
+      min-height: 360px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      background: #fbfcfe;
+      overflow-x: auto;
+    }
+
+    .chart-title {
+      margin: 0 0 12px;
+      color: #394256;
+      font-weight: 700;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 86px minmax(140px, 1fr) 84px;
+      gap: 10px;
+      align-items: center;
+      margin: 9px 0;
+      font-size: 13px;
+    }
+
+    .bar-label { font-weight: 700; }
+    .bar-track {
+      height: 16px;
+      background: #e8edf5;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: var(--w);
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border-radius: 999px;
+    }
+
+    .bar-value {
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .matrix {
+      position: relative;
+      height: 460px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background:
+        linear-gradient(90deg, transparent 49.8%, #c9d2df 50%, transparent 50.2%),
+        linear-gradient(0deg, transparent 49.8%, #c9d2df 50%, transparent 50.2%),
+        #fbfcfe;
+      overflow: hidden;
+    }
+
+    .axis-label {
+      position: absolute;
+      color: var(--muted);
+      font-size: 12px;
+      background: rgba(251,252,254,0.86);
+      padding: 3px 6px;
+      border-radius: 4px;
+    }
+
+    .axis-x { bottom: 8px; left: 50%; transform: translateX(-50%); }
+    .axis-y { left: 8px; top: 50%; transform: translateY(-50%) rotate(-90deg); }
+
+    .point {
+      position: absolute;
+      left: calc(var(--x) * 1%);
+      bottom: calc(var(--y) * 1%);
+      transform: translate(-50%, 50%);
+      border: 0;
+      background: #172033;
+      color: #fff;
+      border-radius: 999px;
+      min-width: 42px;
+      height: 28px;
+      padding: 0 8px;
+      font-size: 12px;
+      box-shadow: 0 6px 18px rgba(23,32,51,0.22);
+    }
+
+    .point.buy { background: var(--buy); }
+    .point.hold { background: var(--hold); }
+    .point.spec { background: var(--spec); }
+    .point.reduce { background: var(--reduce); }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+      background: #fff;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      vertical-align: top;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #eef2f7;
+      color: #394256;
+      user-select: none;
+    }
+
+    th[data-sort] { cursor: pointer; }
+    tbody tr:hover { background: #fbfcfe; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge.buy { background: #d9f5ee; color: #075e55; }
+    .badge.hold { background: #e9edf4; color: #344054; }
+    .badge.spec { background: #ffecd5; color: #8a3a0a; }
+    .badge.reduce { background: #ffe4e8; color: #9f1239; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .company-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfe;
+      overflow: hidden;
+    }
+
+    .company-card summary {
+      list-style: none;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      padding: 14px;
+      cursor: pointer;
+    }
+
+    .company-card summary::-webkit-details-marker { display: none; }
+    .company-card h4 { margin: 0; font-size: 16px; }
+    .company-card .ticker { color: var(--muted); font-size: 12px; }
+    .company-body {
+      padding: 0 14px 14px;
+      color: #394256;
+      font-size: 13px;
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .mini {
+      padding: 9px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    .mini span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .mini b {
+      display: block;
+      margin-top: 2px;
+    }
+
+    .heatmap {
+      display: grid;
+      grid-template-columns: 190px repeat(4, minmax(140px, 1fr));
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .heatmap div {
+      padding: 12px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      background: #fff;
+    }
+
+    .heatmap div:nth-child(5n) { border-right: 0; }
+    .heatmap .head { background: #eef2f7; font-weight: 800; }
+    .heatmap .high { background: #d9f5ee; }
+    .heatmap .mid { background: #fff7e6; }
+    .heatmap .low { background: #ffe4e8; }
+
+    .portfolio {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .bucket {
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fbfcfe;
+    }
+
+    .bucket strong {
+      display: block;
+      font-size: 24px;
+    }
+
+    .bucket span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin: 6px 0 10px;
+    }
+
+    .bucket p {
+      margin: 0;
+      font-size: 13px;
+      color: #394256;
+    }
+
+    .source-note {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .source-note a { color: var(--accent); font-weight: 700; }
+
+    @media (max-width: 1120px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; }
+      .hero { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .value-chain { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .chain-card::after { display: none; }
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .portfolio { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .heatmap { grid-template-columns: 150px repeat(4, minmax(128px, 1fr)); }
+    }
+
+    @media (max-width: 720px) {
+      .content { padding: 14px; }
+      .hero-main, .section, .meta-panel { padding: 16px; }
+      .kpis, .value-chain, .cards, .portfolio { grid-template-columns: 1fr; }
+      .section-head { display: block; }
+      .matrix { height: 380px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>AI Infrastructure Research</h1>
+        <p>Interactive analyst dashboard converted from the May 26, 2026 research note.</p>
+      </div>
+      <nav class="nav" aria-label="Report navigation">
+        <a href="#overview">Overview</a>
+        <a href="#value-chain">Value Chain</a>
+        <a href="#charts">Valuation Charts</a>
+        <a href="#matrix">Risk Matrix</a>
+        <a href="#ranking">Ranking Table</a>
+        <a href="#notes">Company Notes</a>
+        <a href="#portfolio">Portfolio View</a>
+      </nav>
+      <div class="control">
+        <label for="search">Search companies</label>
+        <input id="search" type="search" placeholder="Ticker, company, layer...">
+      </div>
+      <div class="control">
+        <label for="rating">Rating filter</label>
+        <select id="rating">
+          <option value="all">All ratings</option>
+          <option value="Buy">Buy</option>
+          <option value="Hold">Hold</option>
+          <option value="Spec">Speculative</option>
+          <option value="Reduce">Reduce / Avoid</option>
+        </select>
+      </div>
+      <div class="control">
+        <label for="layer">Layer filter</label>
+        <select id="layer">
+          <option value="all">All layers</option>
+        </select>
+      </div>
+    </aside>
+
+    <main class="content">
+      <section id="overview" class="hero">
+        <div class="hero-main">
+          <h2>AI buildout is real. The hard part is paying the right price.</h2>
+          <p>The report separates durable cash-flow compounders from crowded bottleneck stocks and venture-style quantum/data-center options. Use the filters, charts, and expandable notes to compare recommendation, valuation, growth outlook, and risk.</p>
+        </div>
+        <div class="meta-panel">
+          <div class="meta-item"><span>Report date</span><strong>May 26, 2026</strong></div>
+          <div class="meta-item"><span>Companies / ETF</span><strong id="companyCount">0</strong></div>
+          <div class="meta-item"><span>Highest conviction</span><strong>NVDA, MU, TSM, META</strong></div>
+          <div class="meta-item"><span>Most speculative</span><strong>APLD, IONQ, RGTI, QBTS</strong></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="kpis">
+          <div class="kpi"><b id="buyCount">0</b><span>Buy-rated or Buy/Hold ideas</span></div>
+          <div class="kpi"><b id="medianPs">0x</b><span>Median price/sales across scored names</span></div>
+          <div class="kpi"><b id="richCount">0</b><span>Companies above 30x sales</span></div>
+          <div class="kpi"><b id="specCount">0</b><span>Speculative or avoid-rated names</span></div>
+        </div>
+        <p class="source-note">Source document: <a href="ai_infrastructure_research_notes_2026-05-26.md">ai_infrastructure_research_notes_2026-05-26.md</a>. This dashboard is a local interactive presentation of the same analyst work.</p>
+      </section>
+
+      <section id="value-chain" class="section">
+        <div class="section-head">
+          <div>
+            <h3>Strategic Value Chain</h3>
+            <p>The AI stack starts with land and power, then runs through construction, electrical equipment, cooling, compute, networking, software, security, and robotics.</p>
+          </div>
+        </div>
+        <div class="value-chain" id="valueChain"></div>
+      </section>
+
+      <section id="charts" class="section">
+        <div class="section-head">
+          <div>
+            <h3>Interactive Valuation Charts</h3>
+            <p>Switch metrics to see where expectations are most stretched. Lower valuation does not automatically mean better, but it gives the thesis more room to be wrong.</p>
+          </div>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Chart metric">
+          <button class="tab" data-chart="ps" aria-selected="true">Price / Sales</button>
+          <button class="tab" data-chart="fpe" aria-selected="false">Forward P/E</button>
+          <button class="tab" data-chart="margin" aria-selected="false">Net Margin</button>
+          <button class="tab" data-chart="roic" aria-selected="false">ROIC</button>
+        </div>
+        <div class="chart-wrap">
+          <p class="chart-title" id="chartTitle"></p>
+          <div id="barChart"></div>
+        </div>
+      </section>
+
+      <section id="matrix" class="section">
+        <div class="section-head">
+          <div>
+            <h3>Risk / Reward Matrix</h3>
+            <p>Names further right carry more valuation risk. Names higher on the chart have stronger fundamental visibility.</p>
+          </div>
+        </div>
+        <div class="matrix" id="matrixPlot">
+          <span class="axis-label axis-x">Valuation risk increases -></span>
+          <span class="axis-label axis-y">Fundamental visibility increases -></span>
+        </div>
+      </section>
+
+      <section id="ranking" class="section">
+        <div class="section-head">
+          <div>
+            <h3>Ranking Snapshot</h3>
+            <p>Click column headers to sort. Search and filters from the left rail apply to both the table and company notes.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-sort="ticker">Ticker</th>
+                <th data-sort="company">Company</th>
+                <th data-sort="rating">Rating</th>
+                <th data-sort="layer">Layer</th>
+                <th data-sort="pe">P/E</th>
+                <th data-sort="fpe">Fwd P/E</th>
+                <th data-sort="ps">P/S</th>
+                <th data-sort="margin">Net margin</th>
+                <th data-sort="roic">ROIC</th>
+                <th>Analyst read</th>
+              </tr>
+            </thead>
+            <tbody id="rankingBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="notes" class="section">
+        <div class="section-head">
+          <div>
+            <h3>Company Research Notes</h3>
+            <p>Each card condenses the thesis, tailwinds, headwinds, growth outlook, and key risks from the full source note.</p>
+          </div>
+        </div>
+        <div class="cards" id="noteCards"></div>
+      </section>
+
+      <section id="portfolio" class="section">
+        <div class="section-head">
+          <div>
+            <h3>Portfolio Construction View</h3>
+            <p>A seasoned analyst basket should not be made entirely of the most expensive story stocks. Keep most exposure in proven cash-flow engines, then use smaller satellite allocations for asymmetric upside.</p>
+          </div>
+        </div>
+        <div class="portfolio">
+          <div class="bucket"><strong>50-60%</strong><span>Core compounders</span><p>NVDA, MSFT, META, GOOGL, TSM, AVGO</p></div>
+          <div class="bucket"><strong>20-30%</strong><span>Cyclical value and picks-and-shovels</span><p>MU, APH, MLI, BDC, AMKR, VST</p></div>
+          <div class="bucket"><strong>10-15%</strong><span>Infrastructure bottlenecks</span><p>ETN, CARR, VRT, FIX, IESC, PWR</p></div>
+          <div class="bucket"><strong>0-10%</strong><span>Speculative options</span><p>APLD, SYM, BE, IONQ, QBTS, RGTI</p></div>
+          <div class="bucket"><strong>ETF</strong><span>Robotics diversifier</span><p>BOTZ for broader robotics exposure</p></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h3>Capital Cycle Heatmap</h3>
+            <p>Where demand is visible, the real question becomes valuation and balance-sheet risk.</p>
+          </div>
+        </div>
+        <div class="heatmap" id="heatmap"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const companies = [
+      { ticker:"NVDA", company:"Nvidia", rating:"Buy", layer:"Compute and memory", pe:33, fpe:21.6, ps:20.6, margin:63.0, roic:105, riskX:62, visibilityY:95, read:"AI compute operating system with GPUs, networking, software and edge platforms.", thesis:"Still the clearest AI compute leader. Q1 FY2027 revenue reached $81.6B, with data center at $75.2B.", tailwinds:"Blackwell demand, inference, networking attach, sovereign AI, robotics.", headwinds:"China restrictions, custom silicon, gross-margin normalization.", risks:"Export controls, customer concentration, AI capex digestion." },
+      { ticker:"MU", company:"Micron", rating:"Buy", layer:"Compute and memory", pe:35, fpe:8, ps:16.4, margin:41.5, roic:37, riskX:32, visibilityY:72, read:"HBM and memory-cycle winner with unusually low forward P/E.", thesis:"Core AI-memory beneficiary as HBM absorbs supply and pricing improves.", tailwinds:"HBM, DDR5, data-center SSDs, constrained supply.", headwinds:"Memory remains cyclical and capex heavy.", risks:"Supply additions, China exposure, customer inventory correction." },
+      { ticker:"TSM", company:"TSMC", rating:"Buy", layer:"Compute and memory", pe:31, fpe:21.8, ps:14.6, margin:46.5, roic:51.6, riskX:47, visibilityY:92, read:"Irreplaceable advanced-node foundry for AI accelerators.", thesis:"The foundry behind Nvidia, AMD, Apple, Broadcom and custom AI silicon.", tailwinds:"N2/N3, advanced packaging, AI accelerator demand.", headwinds:"Taiwan geopolitical risk and capex intensity.", risks:"Taiwan conflict, foundry downcycle, packaging bottlenecks." },
+      { ticker:"AVGO", company:"Broadcom", rating:"Buy", layer:"Connectivity and packaging", pe:81, fpe:31, ps:29.6, margin:36.6, roic:21.3, riskX:55, visibilityY:89, read:"Custom AI accelerators and networking plus VMware cash flow.", thesis:"Premier custom ASIC and AI networking supplier with high-margin software.", tailwinds:"Custom AI silicon, Ethernet, VMware cash flow.", headwinds:"Customer concentration and debt.", risks:"Hyperscaler bargaining power, VMware integration, custom-program lumpiness." },
+      { ticker:"META", company:"Meta Platforms", rating:"Buy", layer:"Software, data and security", pe:22, fpe:18.6, ps:7.2, margin:32.8, roic:29.8, riskX:35, visibilityY:88, read:"AI ad engine plus consumer AI hardware wedge.", thesis:"Underappreciated AI monetization through ads, Reels, WhatsApp, and Ray-Ban AI glasses.", tailwinds:"AI targeting, Reels, WhatsApp business, cost discipline.", headwinds:"Reality Labs losses, regulatory pressure, AI capex.", risks:"Regulation, ad-cycle downturn, hardware execution." },
+      { ticker:"MSFT", company:"Microsoft", rating:"Buy", layer:"Software, data and security", pe:25, fpe:22.6, ps:9.8, margin:39.3, roic:27.2, riskX:45, visibilityY:94, read:"Clean enterprise AI platform exposure.", thesis:"Azure, Copilot, GitHub, security and enterprise distribution make it a core AI compounder.", tailwinds:"Cloud migration, AI attach, enterprise lock-in.", headwinds:"Capex intensity, monetization pace.", risks:"Azure returns, pricing pressure, product fatigue." },
+      { ticker:"GOOGL", company:"Alphabet", rating:"Buy", layer:"Cloud and hyperscalers", pe:29, fpe:30.6, ps:11.0, margin:37.9, roic:28.3, riskX:48, visibilityY:86, read:"AI cloud, TPU, ads, YouTube and Waymo at a reasonable quality multiple.", thesis:"Owns key AI infrastructure and demand surfaces without pure-play valuation excess.", tailwinds:"Google Cloud, TPU, search resilience, Waymo.", headwinds:"Antitrust and search disruption fears.", risks:"Regulation, AI answer engines, capex returns." },
+      { ticker:"AMZN", company:"Amazon", rating:"Buy", layer:"Cloud and hyperscalers", pe:31.9, fpe:31.9, ps:3.9, margin:12.2, roic:13.5, riskX:42, visibilityY:84, read:"AWS AI, ads, logistics automation and retail margin expansion.", thesis:"AWS remains a central AI infrastructure platform while retail and ads drive margin leverage.", tailwinds:"AWS AI demand, Trainium, ads, logistics productivity.", headwinds:"Heavy capex and retail cyclicality.", risks:"AWS share loss, capex overbuild, consumer slowdown." },
+      { ticker:"APH", company:"Amphenol", rating:"Buy", layer:"Connectivity and packaging", pe:38, fpe:26.7, ps:6.8, margin:17.2, roic:21.6, riskX:43, visibilityY:80, read:"High-quality connectors and cabling compounder.", thesis:"Picks-and-shovels exposure to denser GPU racks without single-chip risk.", tailwinds:"AI data centers, aerospace, auto electrification, M&A.", headwinds:"Cyclical end markets and premium multiple.", risks:"Supply chain, customer digestion, acquisition integration." },
+      { ticker:"MLI", company:"Mueller Industries", rating:"Buy", layer:"Cooling and thermal", pe:18, fpe:16.7, ps:3.4, margin:19.4, roic:38.4, riskX:25, visibilityY:70, read:"Old-economy copper/HVAC beneficiary at a reasonable multiple.", thesis:"Copper, brass, HVAC and cooling components sit under the AI infrastructure boom.", tailwinds:"Data-center cooling, grid copper, disciplined capital allocation.", headwinds:"Construction cyclicality and copper volatility.", risks:"Copper price reversal, margin normalization." },
+      { ticker:"BDC", company:"Belden", rating:"Buy", layer:"Connectivity and packaging", pe:18, fpe:13.1, ps:1.5, margin:8.5, roic:12.3, riskX:22, visibilityY:62, read:"Cheap fiber and industrial networking infrastructure exposure.", thesis:"Fiber, network infrastructure and industrial connectivity are essential but less crowded.", tailwinds:"Fiber density, factory digitization, network modernization.", headwinds:"Cyclical industrial demand.", risks:"Inventory cycles, industrial slowdown, competition." },
+      { ticker:"AMKR", company:"Amkor Technology", rating:"Buy", layer:"Connectivity and packaging", pe:42, fpe:33.2, ps:2.3, margin:6.2, roic:10.7, riskX:38, visibilityY:66, read:"Advanced packaging capacity play with modest sales multiple.", thesis:"OSAT and advanced packaging leverage to AI chips, chiplets and HBM integration.", tailwinds:"Packaging scarcity, heterogeneous integration, automotive.", headwinds:"Lower margins and utilization cyclicality.", risks:"Pricing, internal capacity at foundries, China exposure." },
+      { ticker:"VST", company:"Vistra", rating:"Buy", layer:"Power generation", pe:28, fpe:18, ps:2.7, margin:11.5, roic:10, riskX:36, visibilityY:76, read:"Firm-power play for data-center load growth.", thesis:"Nuclear, gas and retail power assets benefit from capacity scarcity and long-term contracting.", tailwinds:"AI load growth, nuclear reliability, capacity markets.", headwinds:"Commodity and regulatory exposure.", risks:"Power price reversal, outages, political scrutiny." },
+      { ticker:"CARR", company:"Carrier", rating:"Buy/Hold", layer:"Cooling and thermal", pe:42, fpe:22.5, ps:2.5, margin:6.0, roic:7.3, riskX:40, visibilityY:68, read:"Balanced cooling exposure with lower story-stock risk.", thesis:"Commercial HVAC and services plus data-center cooling optionality.", tailwinds:"Retrofits, energy efficiency, recurring service.", headwinds:"Construction cycle and portfolio complexity.", risks:"HVAC slowdown, cost inflation, M&A execution." },
+      { ticker:"ARM", company:"Arm Holdings", rating:"Hold/Reduce", layer:"Compute and memory", pe:360, fpe:141, ps:66.2, margin:18.4, roic:14.4, riskX:94, visibilityY:86, read:"Strategic asset, but valuation discounts years of success.", thesis:"Dominant low-power CPU ecosystem moving into data center and edge AI.", tailwinds:"Hyperscaler Arm adoption, edge AI, royalty uplift.", headwinds:"Extreme valuation, RISC-V/x86 competition.", risks:"Valuation compression, customer conflict, China/geopolitics." },
+      { ticker:"SYM", company:"Symbotic", rating:"Spec Buy", layer:"Robotics and automation", pe:null, fpe:94, ps:12.9, margin:-0.3, roic:-2.4, riskX:65, visibilityY:58, read:"Scaled warehouse automation pure play with backlog, but customer concentration.", thesis:"Automation systems for logistics with path toward better software/service economics.", tailwinds:"Labor scarcity, Walmart backlog, margin expansion.", headwinds:"Deployment complexity and thin GAAP profitability.", risks:"Walmart dependency, delays, revenue recognition." },
+      { ticker:"TER", company:"Teradyne", rating:"Hold", layer:"Robotics and automation", pe:71, fpe:57, ps:14.8, margin:22.6, roic:31.3, riskX:70, visibilityY:74, read:"Critical test equipment, but AI-test enthusiasm is priced in.", thesis:"Test infrastructure for AI logic, HBM, advanced packages and SoCs.", tailwinds:"AI chip complexity, HBM test intensity, cobot recovery.", headwinds:"Semi capex cyclicality and robotics competition.", risks:"Overbuild, memory reversal, cobot commoditization." },
+      { ticker:"APLD", company:"Applied Digital", rating:"Spec Buy", layer:"Cloud and hyperscalers", pe:null, fpe:null, ps:42.1, margin:-59.5, roic:-0.7, riskX:88, visibilityY:33, read:"Leveraged call option on contracted AI data-center capacity.", thesis:"Scarce powered land and long-term leases can create upside if financing and execution hold.", tailwinds:"Take-or-pay leases, AI campus demand.", headwinds:"Capex intensity, negative FCF, debt.", risks:"Financing gaps, construction delays, tenant renegotiation." },
+      { ticker:"CRDO", company:"Credo Technology", rating:"Hold/Spec Buy", layer:"Connectivity and packaging", pe:118, fpe:45, ps:37.7, margin:31.8, roic:60.6, riskX:86, visibilityY:72, read:"Excellent AI connectivity asset with high expectations.", thesis:"High-speed connectivity, AECs, SerDes and optical DSPs for AI racks.", tailwinds:"800G/1.6T/3.2T transitions, hyperscaler wins.", headwinds:"Customer concentration and rich valuation.", risks:"DustPhotonics integration, design-win timing, margin pressure." },
+      { ticker:"ETN", company:"Eaton", rating:"Hold", layer:"Electrical equipment", pe:38, fpe:27.8, ps:5.5, margin:14.0, roic:12.4, riskX:52, visibilityY:82, read:"Highest-quality power-management franchise, but no longer cheap.", thesis:"Switchgear, UPS, transformers and electrical systems for data centers.", tailwinds:"Electrical Americas orders, electrification, aerospace.", headwinds:"Premium valuation and industrial cyclicality.", risks:"Order slowdown, supply constraints, acquisition integration." },
+      { ticker:"VRT", company:"Vertiv", rating:"Hold", layer:"Cooling and thermal", pe:83, fpe:48.7, ps:11.6, margin:14.4, roic:32.1, riskX:78, visibilityY:82, read:"Prime cooling/power supplier with backlog, but valuation is demanding.", thesis:"Power and thermal infrastructure for high-density AI data centers.", tailwinds:"Liquid cooling, service attach, hyperscale demand.", headwinds:"Valuation, supply chain, project timing.", risks:"Backlog conversion, margin disappointment, AI pause." },
+      { ticker:"FIX", company:"Comfort Systems USA", rating:"Hold", layer:"Construction and electrical", pe:55, fpe:43, ps:6.3, margin:12.1, roic:62.1, riskX:75, visibilityY:78, read:"Exceptional contractor, but rerated hard.", thesis:"Mechanical/electrical contractor for data centers and advanced manufacturing.", tailwinds:"Record backlog, mission-critical HVAC/electrical demand.", headwinds:"Labor and fixed-price contract risk.", risks:"Backlog margin fade, customer delays, multiple compression." },
+      { ticker:"IESC", company:"IES Holdings", rating:"Hold", layer:"Construction and electrical", pe:37, fpe:34.6, ps:3.6, margin:10.5, roic:38.6, riskX:62, visibilityY:73, read:"Data-center electrical contractor with strong backlog momentum.", thesis:"Integrated electrical and technology systems for data centers and infrastructure.", tailwinds:"Electrical scarcity, backlog growth, high returns.", headwinds:"Residential softness and smaller scale.", risks:"Backlog enforceability, margin normalization, labor." },
+      { ticker:"PWR", company:"Quanta Services", rating:"Hold", layer:"Power generation", pe:99, fpe:50, ps:3.7, margin:3.7, roic:8.7, riskX:72, visibilityY:76, read:"Grid and load-center contractor with record backlog.", thesis:"Transmission, utility and load-center infrastructure provider.", tailwinds:"Grid hardening, utility capex, data-center connections.", headwinds:"Low margins and high valuation.", risks:"Utility timing, cost overruns, integration." },
+      { ticker:"POWL", company:"Powell Industries", rating:"Hold", layer:"Electrical equipment", pe:57, fpe:50, ps:9.0, margin:16.5, roic:103.6, riskX:76, visibilityY:70, read:"Switchgear bottleneck winner with cyclical peak risk.", thesis:"Power-control and switchgear supplier for data centers and industrial electrification.", tailwinds:"Long lead times, pricing power, electrical scarcity.", headwinds:"Order normalization and customer concentration.", risks:"Capacity additions, backlog cyclicality, execution mistakes." },
+      { ticker:"MOD", company:"Modine", rating:"Hold/Reduce", layer:"Cooling and thermal", pe:167, fpe:44, ps:5.8, margin:3.4, roic:12.5, riskX:74, visibilityY:60, read:"Cooling story is credible, but market capitalization is aggressive.", thesis:"Thermal management and liquid cooling supplier for high-density racks.", tailwinds:"AI rack density and capacity expansion.", headwinds:"Negative FCF and intense competition.", risks:"Capacity timing, margin disappointment, OEM competition." },
+      { ticker:"CEG", company:"Constellation Energy", rating:"Hold/Buy", layer:"Power generation", pe:26, fpe:25.9, ps:3.6, margin:12.7, roic:8, riskX:44, visibilityY:76, read:"Reliable clean-power provider with data-center contract optionality.", thesis:"Nuclear and gas assets can serve AI load growth with firm power.", tailwinds:"Firm clean power scarcity, long-term contracts.", headwinds:"Regulatory and commodity exposure.", risks:"Outages, regulatory pushback, power prices." },
+      { ticker:"BE", company:"Bloom Energy", rating:"Spec Hold", layer:"Power generation", pe:12668, fpe:131, ps:35.1, margin:0.3, roic:10.3, riskX:88, visibilityY:44, read:"High-beta onsite power solution with leverage and execution risk.", thesis:"Solid oxide fuel cells can solve time-to-power bottlenecks for AI data centers.", tailwinds:"Oracle partnership, grid constraints, distributed generation.", headwinds:"Debt, capital intensity, thin GAAP profit.", risks:"Project delays, fuel economics, policy credits." },
+      { ticker:"AMD", company:"AMD", rating:"Hold", layer:"Compute and memory", pe:156, fpe:53.8, ps:21.0, margin:13.4, roic:7.8, riskX:75, visibilityY:70, read:"Main merchant GPU alternative, but valuation needs share gains.", thesis:"AI accelerators plus EPYC server CPUs create upside if software catches up.", tailwinds:"MI accelerators, EPYC share, AI software progress.", headwinds:"Nvidia ecosystem moat and lower margins.", risks:"Product timing, software adoption, pricing." },
+      { ticker:"ASML", company:"ASML", rating:"Hold/Buy", layer:"Compute and memory", pe:56, fpe:42.2, ps:16.5, margin:29.7, roic:74.2, riskX:63, visibilityY:86, read:"Lithography monopoly, but priced as such.", thesis:"EUV and High-NA monopoly behind leading-edge logic and DRAM.", tailwinds:"Advanced fabs, EUV, domestic fab buildouts.", headwinds:"China export limits and order cycles.", risks:"Order pushouts, export controls, high expectations." },
+      { ticker:"ANET", company:"Arista Networks", rating:"Hold", layer:"Networking and control", pe:53, fpe:40.7, ps:20.4, margin:38.3, roic:237.4, riskX:70, visibilityY:80, read:"Excellent Ethernet AI networking asset with concentration risk.", thesis:"Cloud networking and Ethernet AI cluster supplier.", tailwinds:"800G/1.6T, cloud titans, campus expansion.", headwinds:"Nvidia networking competition and valuation.", risks:"Hyperscaler digestion, gross-margin pressure." },
+      { ticker:"PLTR", company:"Palantir", rating:"Hold/Reduce", layer:"Networking and control", pe:154, fpe:86.9, ps:62.3, margin:43.7, roic:306.8, riskX:91, visibilityY:80, read:"AI operating layer, but valuation leaves little margin for error.", thesis:"Enterprise and defense AI decision platform with strong margin profile.", tailwinds:"Defense AI, commercial AIP adoption, high gross margin.", headwinds:"Extreme valuation and contract lumpiness.", risks:"Multiple compression, cloud platform competition." },
+      { ticker:"MDB", company:"MongoDB", rating:"Hold", layer:"Networking and control", pe:null, fpe:53.2, ps:10.6, margin:-2.9, roic:-2.9, riskX:62, visibilityY:55, read:"AI-app database relevance, but growth and profitability must improve.", thesis:"Developer-friendly document database and Atlas cloud platform.", tailwinds:"AI application backends, app modernization.", headwinds:"Database competition and GAAP losses.", risks:"Consumption slowdown, cloud vendor competition." },
+      { ticker:"DDOG", company:"Datadog", rating:"Hold", layer:"Networking and control", pe:590, fpe:91.4, ps:21.6, margin:3.7, roic:-3.7, riskX:84, visibilityY:70, read:"High-quality observability, high multiple.", thesis:"Observability and monitoring platform for cloud and AI workloads.", tailwinds:"Telemetry growth, security expansion, AI monitoring.", headwinds:"Cloud optimization and valuation.", risks:"Usage pressure, hyperscaler competition." },
+      { ticker:"CRWD", company:"CrowdStrike", rating:"Hold/Reduce", layer:"Software, data and security", pe:null, fpe:136.7, ps:35.1, margin:-3.4, roic:-358.8, riskX:86, visibilityY:68, read:"Security leader, but forward multiple is stretched.", thesis:"Endpoint, cloud and AI-driven security platform.", tailwinds:"Platform consolidation, security resilience.", headwinds:"GAAP losses, trust and execution risk.", risks:"Competition, incident liability, sales-cycle elongation." },
+      { ticker:"ZS", company:"Zscaler", rating:"Hold/Buy", layer:"Software, data and security", pe:null, fpe:43.2, ps:10.0, margin:-2.3, roic:-2.4, riskX:58, visibilityY:65, read:"Zero-trust leader at a less extreme multiple than some peers.", thesis:"Secure access and SASE platform for cloud and AI-era traffic.", tailwinds:"Zero trust, data protection, consolidation.", headwinds:"Competition and GAAP losses.", risks:"Pricing pressure, Microsoft/Palo Alto competition." },
+      { ticker:"CDNS", company:"Cadence Design Systems", rating:"Hold/Buy", layer:"Compute and memory", pe:87, fpe:45.9, ps:18.9, margin:21.2, roic:19.7, riskX:66, visibilityY:82, read:"Mission-critical EDA for custom AI silicon.", thesis:"EDA and IP supplier to AI chips, advanced packaging and systems design.", tailwinds:"Chip complexity, chiplets, high switching costs.", headwinds:"Valuation and design-cycle timing.", risks:"Export controls, customer consolidation, slower EDA growth." },
+      { ticker:"TSLA", company:"Tesla", rating:"Hold/Reduce", layer:"Robotics and automation", pe:414, fpe:198, ps:16.4, margin:4.0, roic:6.3, riskX:90, visibilityY:54, read:"Robotics and autonomy optionality, auto economics still matter.", thesis:"AI optionality through autonomy, robotaxi, humanoid robots and energy.", tailwinds:"Autonomy, storage, manufacturing automation.", headwinds:"EV competition and margin pressure.", risks:"FSD execution, regulatory delays, governance." },
+      { ticker:"SOFI", company:"SoFi", rating:"Spec Buy", layer:"Other automation/productivity", pe:36, fpe:24.7, ps:5.3, margin:14.8, roic:4.6, riskX:55, visibilityY:52, read:"Not AI infrastructure, but profitable fintech with operating leverage.", thesis:"Digital financial platform with member growth and improving profitability.", tailwinds:"Cross-sell, tech platform, credit normalization.", headwinds:"Credit cycle and rates.", risks:"Consumer credit, funding costs, regulation." },
+      { ticker:"MRVL", company:"Marvell Technology", rating:"Hold", layer:"Connectivity and packaging", pe:66, fpe:52.8, ps:22.2, margin:32.6, roic:7.2, riskX:72, visibilityY:70, read:"Optical DSP and custom silicon exposure, but valuation is full.", thesis:"Data-center optical, custom silicon, networking and interconnect supplier.", tailwinds:"Optical transition, AI clusters, custom XPUs.", headwinds:"Broadcom/Credo competition and execution.", risks:"Custom delays, optical cycle, concentration." },
+      { ticker:"SCCO", company:"Southern Copper", rating:"Hold", layer:"Power generation", pe:32, fpe:28.2, ps:10.3, margin:34.1, roic:36.8, riskX:54, visibilityY:60, read:"Copper scarcity beneficiary, but commodity valuation is high.", thesis:"Direct materials exposure to grid, cooling, EVs and electrification.", tailwinds:"Copper scarcity, high margins, long-life assets.", headwinds:"Commodity cyclicality and political risk.", risks:"Copper decline, permitting, tax and labor issues." },
+      { ticker:"GLW", company:"Corning", rating:"Hold/Reduce", layer:"Connectivity and packaging", pe:95, fpe:58.7, ps:10.2, margin:11.1, roic:10.4, riskX:72, visibilityY:56, read:"Fiber optic AI-cluster exposure, but expensive for mixed cyclicality.", thesis:"Fiber, specialty glass and optical connectivity for cloud networks.", tailwinds:"AI data-center fiber, optical connectivity.", headwinds:"Telecom and display cyclicality.", risks:"Fiber inventory cycles, margin disappointment." },
+      { ticker:"IONQ", company:"IonQ", rating:"Spec Hold/Avoid", layer:"Quantum", pe:67, fpe:null, ps:121.7, margin:174.9, roic:-16.7, riskX:96, visibilityY:24, read:"Best-known trapped-ion quantum pure play, but valuation is venture-style.", thesis:"Quantum platform with cash, revenue guidance growth and photonic interconnect milestone.", tailwinds:"Government funding, enterprise pilots, trapped-ion fidelity.", headwinds:"Commercialization timing and acquisition complexity.", risks:"Roadmap delays, revenue quality, dilution." },
+      { ticker:"RGTI", company:"Rigetti Computing", rating:"Avoid", layer:"Quantum", pe:null, fpe:null, ps:876.8, margin:null, roic:-13.8, riskX:99, visibilityY:12, read:"Real technology, extremely thin fundamentals.", thesis:"Superconducting quantum company with AWS Braket and 108-qubit system access.", tailwinds:"Government funding, superconducting ecosystem.", headwinds:"Tiny revenue and deep losses.", risks:"Dilution, failure to reach useful scale, experimental demand." },
+      { ticker:"QBTS", company:"D-Wave", rating:"Spec Hold/Avoid", layer:"Quantum", pe:null, fpe:null, ps:797.6, margin:null, roic:-12.7, riskX:98, visibilityY:14, read:"Commercial annealing history, but market size and valuation are uncertain.", thesis:"Dual-platform quantum company spanning annealing and gate-model systems.", tailwinds:"Optimization use cases, commercial references.", headwinds:"Very small revenue and deep losses.", risks:"Valuation, technological relevance, dilution." },
+      { ticker:"BOTZ", company:"Global X Robotics & AI ETF", rating:"Hold", layer:"Robotics and automation", pe:41.8, fpe:null, ps:null, margin:null, roic:null, riskX:52, visibilityY:58, read:"Diversified robotics exposure, not a cheap ETF.", thesis:"ETF exposure to industrial automation, medical robotics and applied AI.", tailwinds:"Labor scarcity, embodied AI, international robotics.", headwinds:"0.68% expense ratio, high portfolio P/E, concentration.", risks:"Industrial recession, yen/international exposure, thematic crowding." }
+    ];
+
+    const chain = [
+      ["Cloud demand", "AMZN, MSFT, GOOGL, ORCL, META"],
+      ["Power generation", "VST, CEG, BE, PWR"],
+      ["Construction", "FIX, IESC, PWR"],
+      ["Electrical equipment", "ETN, POWL, VRT"],
+      ["Cooling", "VRT, MOD, CARR, MLI"],
+      ["Compute and memory", "NVDA, AMD, MU, ARM, TSM, ASML"],
+      ["Packaging and interconnect", "AMKR, AVGO, MRVL, CRDO, APH, GLW, BDC"],
+      ["Networking and control", "ANET, ORCL, MDB, DDOG, PLTR"],
+      ["Security", "CRWD, ZS, MSFT"],
+      ["Robotics and quantum", "SYM, TER, BOTZ, TSLA, IONQ, RGTI, QBTS"]
+    ];
+
+    const heat = [
+      ["Layer","Demand visibility","Valuation discipline","Balance-sheet risk","Stance"],
+      ["Power generation","High","Medium","Medium/high","Prefer VST; selective CEG; BE speculative"],
+      ["Construction","High","Low/medium","Low","Mostly Hold after rerating"],
+      ["Electrical equipment","High","Medium","Medium","ETN quality Hold; POWL cyclical peak risk"],
+      ["Cooling","High","Low/medium","Medium","CARR best risk/reward; VRT/MOD need pullbacks"],
+      ["Compute and memory","Very high","Medium","Low/medium","NVDA, MU, TSM core Buys"],
+      ["Connectivity","High","Mixed","Low/medium","Buy APH, AMKR, AVGO; Hold CRDO/MRVL"],
+      ["Software/security","High","Mixed/low","Low","Buy MSFT/META/GOOGL; selective ZS"],
+      ["Robotics","Medium/high","Mixed","Low/medium","SYM speculative; TER and BOTZ Hold"],
+      ["Quantum","Low near term","Very low","Cash burn high","Avoid or tiny venture-style sizing"]
+    ];
+
+    const state = { search:"", rating:"all", layer:"all", chart:"ps", sort:"rating", dir:1 };
+
+    const fmt = (v, suffix = "x") => v === null || v === undefined ? "n/a" : `${Number(v).toLocaleString(undefined, { maximumFractionDigits: 1 })}${suffix}`;
+    const ratingClass = rating => rating.includes("Buy") && !rating.includes("Hold") ? "buy" : rating.includes("Spec") ? "spec" : rating.includes("Reduce") || rating.includes("Avoid") ? "reduce" : "hold";
+    const visibleCompanies = () => companies.filter(c => {
+      const haystack = `${c.ticker} ${c.company} ${c.rating} ${c.layer} ${c.read}`.toLowerCase();
+      const ratingMatch = state.rating === "all" || c.rating.includes(state.rating);
+      const layerMatch = state.layer === "all" || c.layer === state.layer;
+      return haystack.includes(state.search.toLowerCase()) && ratingMatch && layerMatch;
+    });
+
+    function init() {
+      document.getElementById("companyCount").textContent = companies.length;
+      document.getElementById("buyCount").textContent = companies.filter(c => c.rating.includes("Buy")).length;
+      document.getElementById("specCount").textContent = companies.filter(c => c.rating.includes("Spec") || c.rating.includes("Avoid")).length;
+      document.getElementById("richCount").textContent = companies.filter(c => c.ps && c.ps > 30).length;
+      const psValues = companies.map(c => c.ps).filter(Boolean).sort((a,b) => a-b);
+      document.getElementById("medianPs").textContent = `${psValues[Math.floor(psValues.length / 2)].toFixed(1)}x`;
+
+      const layerSelect = document.getElementById("layer");
+      [...new Set(companies.map(c => c.layer))].sort().forEach(layer => {
+        const option = document.createElement("option");
+        option.value = layer;
+        option.textContent = layer;
+        layerSelect.appendChild(option);
+      });
+
+      document.getElementById("valueChain").innerHTML = chain.map(([title, names]) => `<div class="chain-card"><h4>${title}</h4><p>${names}</p></div>`).join("");
+      document.getElementById("heatmap").innerHTML = heat.flatMap((row, r) => row.map(cell => `<div class="${r === 0 ? "head" : heatClass(cell)}">${cell}</div>`)).join("");
+
+      document.getElementById("search").addEventListener("input", e => { state.search = e.target.value; render(); });
+      document.getElementById("rating").addEventListener("change", e => { state.rating = e.target.value; render(); });
+      document.getElementById("layer").addEventListener("change", e => { state.layer = e.target.value; render(); });
+      document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
+        state.chart = btn.dataset.chart;
+        document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", String(b === btn)));
+        renderChart();
+      }));
+      document.querySelectorAll("th[data-sort]").forEach(th => th.addEventListener("click", () => {
+        if (state.sort === th.dataset.sort) state.dir *= -1;
+        state.sort = th.dataset.sort;
+        renderTable();
+      }));
+      render();
+    }
+
+    function heatClass(cell) {
+      const value = String(cell).toLowerCase();
+      if (value.includes("very low") || value === "low near term" || value.includes("avoid")) return "low";
+      if (value.includes("medium") || value.includes("mixed")) return "mid";
+      if (value.includes("high") || value.includes("buy")) return "high";
+      return "";
+    }
+
+    function render() {
+      renderChart();
+      renderMatrix();
+      renderTable();
+      renderCards();
+    }
+
+    function renderChart() {
+      const map = {
+        ps: ["Price / Sales", "ps", "x"],
+        fpe: ["Forward P/E", "fpe", "x"],
+        margin: ["Net margin", "margin", "%"],
+        roic: ["Return on invested capital", "roic", "%"]
+      };
+      const [title, key, suffix] = map[state.chart];
+      const rows = visibleCompanies().filter(c => Number.isFinite(c[key])).sort((a,b) => b[key] - a[key]).slice(0, 18);
+      const max = Math.max(...rows.map(c => Math.abs(c[key])), 1);
+      document.getElementById("chartTitle").textContent = title;
+      document.getElementById("barChart").innerHTML = rows.map(c => {
+        const width = Math.max(2, Math.abs(c[key]) / max * 100);
+        return `<div class="bar-row"><span class="bar-label">${c.ticker}</span><span class="bar-track"><span class="bar-fill" style="--w:${width}%"></span></span><span class="bar-value">${fmt(c[key], suffix)}</span></div>`;
+      }).join("") || "<p>No matching numeric data.</p>";
+    }
+
+    function renderMatrix() {
+      const plot = document.getElementById("matrixPlot");
+      plot.querySelectorAll(".point").forEach(p => p.remove());
+      visibleCompanies().filter(c => c.riskX && c.visibilityY).forEach(c => {
+        const button = document.createElement("button");
+        button.className = `point ${ratingClass(c.rating)}`;
+        button.style.setProperty("--x", c.riskX);
+        button.style.setProperty("--y", c.visibilityY);
+        button.title = `${c.company}: ${c.rating} - ${c.read}`;
+        button.textContent = c.ticker;
+        button.addEventListener("click", () => {
+          document.getElementById("search").value = c.ticker;
+          state.search = c.ticker;
+          render();
+          document.getElementById("notes").scrollIntoView();
+        });
+        plot.appendChild(button);
+      });
+    }
+
+    function renderTable() {
+      const rows = visibleCompanies().slice().sort((a,b) => {
+        const av = a[state.sort], bv = b[state.sort];
+        if (typeof av === "number" || typeof bv === "number") return ((av ?? -Infinity) - (bv ?? -Infinity)) * state.dir;
+        return String(av ?? "").localeCompare(String(bv ?? "")) * state.dir;
+      });
+      document.getElementById("rankingBody").innerHTML = rows.map(c => `
+        <tr>
+          <td><strong>${c.ticker}</strong></td>
+          <td>${c.company}</td>
+          <td><span class="badge ${ratingClass(c.rating)}">${c.rating}</span></td>
+          <td>${c.layer}</td>
+          <td>${fmt(c.pe)}</td>
+          <td>${fmt(c.fpe)}</td>
+          <td>${fmt(c.ps)}</td>
+          <td>${fmt(c.margin, "%")}</td>
+          <td>${fmt(c.roic, "%")}</td>
+          <td>${c.read}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderCards() {
+      document.getElementById("noteCards").innerHTML = visibleCompanies().map(c => `
+        <details class="company-card">
+          <summary>
+            <span><h4>${c.company}</h4><span class="ticker">${c.ticker} / ${c.layer}</span></span>
+            <span class="badge ${ratingClass(c.rating)}">${c.rating}</span>
+          </summary>
+          <div class="company-body">
+            <div class="mini-grid">
+              <div class="mini"><span>P/S</span><b>${fmt(c.ps)}</b></div>
+              <div class="mini"><span>Fwd P/E</span><b>${fmt(c.fpe)}</b></div>
+              <div class="mini"><span>Net margin</span><b>${fmt(c.margin, "%")}</b></div>
+              <div class="mini"><span>ROIC</span><b>${fmt(c.roic, "%")}</b></div>
+            </div>
+            <p><strong>Investment thesis:</strong> ${c.thesis}</p>
+            <p><strong>Tailwinds:</strong> ${c.tailwinds}</p>
+            <p><strong>Headwinds:</strong> ${c.headwinds}</p>
+            <p><strong>Key risks:</strong> ${c.risks}</p>
+          </div>
+        </details>
+      `).join("") || "<p>No companies match the current filters.</p>";
+    }
+
+    init();
+  </script>
+</body>
+</html>
